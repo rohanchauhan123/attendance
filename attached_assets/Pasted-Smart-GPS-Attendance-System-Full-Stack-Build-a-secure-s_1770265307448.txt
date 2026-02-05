@@ -1,0 +1,280 @@
+Smart GPS Attendance System (Full Stack)
+
+Build a secure, scalable, enterprise-grade GPS-based attendance management system with 3-level role hierarchy.
+
+The system must record employee attendance using real-time location verification and strict role-based access control.
+
+1. Technology Stack
+Backend
+
+Node.js + Express.js
+
+TypeScript
+
+MongoDB (with Geo queries)
+
+JWT Authentication (Access + Refresh tokens)
+
+Role Based Access Control (RBAC)
+
+REST API Architecture
+
+Redis (optional for sessions & rate limit)
+
+Swagger/OpenAPI documentation
+
+Frontend
+
+React + TypeScript
+
+Mobile-first responsive design
+
+Role-based dashboards
+
+Secure token storage
+
+GPS access via browser/mobile
+
+2. User Roles & Permissions
+Super Admin
+
+Controls companies (Employers)
+
+Capabilities:
+
+Create employer accounts
+
+Delete employer accounts
+
+View employers list
+
+Reset employer password
+
+Cannot see attendance records
+
+Employer (Company Owner / HR)
+
+Controls employees inside his company
+
+Capabilities:
+
+Add employee
+
+Remove employee
+
+Assign attendance location
+
+Configure allowed radius
+
+Set same location for all OR individual location per employee
+
+View attendance reports of employees
+
+Filter reports (date / employee / late / absent)
+
+Employee
+
+Capabilities:
+
+Login
+
+Punch In
+
+Punch Out
+
+View last 30 days report only
+
+No editing permissions
+
+3. Core Functional Logic
+Punch Workflow
+
+Employee presses punch button
+
+Frontend captures GPS coordinates
+
+Coordinates sent to backend
+
+Backend:
+
+Authenticates user via JWT
+
+Fetches assigned location(s)
+
+Calculates distance using Haversine formula
+
+Verifies inside allowed radius
+
+Stores punch with backend timestamp
+
+Reject if:
+
+Outside radius
+
+Already punched in
+
+Already punched out
+
+Location Rules
+
+Employer can configure:
+
+One office location for all employees
+
+Different locations per employee
+
+Different radius per employee
+
+4. Security Requirements
+
+HTTPS only
+
+JWT Access (15min) + Refresh tokens
+
+Password hashing (bcrypt/argon2)
+
+Rate limiting (login & punch)
+
+Backend timestamps only
+
+Prevent duplicate punches
+
+Role-based route guards
+
+Input validation (Zod/Joi)
+
+Optional Advanced:
+
+Detect mock GPS
+
+Device binding
+
+Face capture verification
+
+5. Database Models
+User
+
+role: SUPER_ADMIN | EMPLOYER | EMPLOYEE
+name
+email
+passwordHash
+employerId (nullable)
+
+Employer
+
+companyName
+createdBySuperAdmin
+
+Employee
+
+name
+employerId
+assignedLocationId (nullable)
+
+Location
+
+latitude
+longitude
+radiusMeters
+employerId
+employeeId (optional)
+
+Attendance
+
+employeeId
+date
+punchInTime
+punchOutTime
+punchInLocation
+punchOutLocation
+distanceMeters
+status (present / late / outside / rejected)
+
+6. Backend APIs
+Authentication
+
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/logout
+
+Super Admin
+
+POST /api/admin/employers
+DELETE /api/admin/employers/:id
+GET /api/admin/employers
+
+Employer
+
+POST /api/employer/employees
+DELETE /api/employer/employees/:id
+POST /api/employer/locations
+PUT /api/employer/locations/:employeeId
+GET /api/employer/reports
+
+Employee
+
+POST /api/attendance/punch
+GET /api/attendance/my-report
+
+7. Frontend Requirements
+Login Page
+
+Role-aware login
+
+Employer Dashboard
+
+Employee management
+
+Location setup map picker
+
+Attendance table
+
+Filters & export
+
+Employee Dashboard
+
+Punch button
+
+Live location detection
+
+Status indicator
+
+Monthly report
+
+Super Admin Dashboard
+
+Employer management panel
+
+8. UI/UX Rules
+
+Mobile first (employees use phones)
+
+One-tap punch
+
+Clear errors:
+
+Location off
+
+Outside office
+
+Already punched
+
+Fast loading dashboard
+
+9. Deliverables
+
+Production-ready backend
+
+React frontend
+
+Swagger docs
+
+Environment configs
+
+Seed scripts
+
+Docker support
+
+10. Final Goal
+
+A secure SaaS-ready GPS-verified attendance platform suitable for companies, clinics, factories, and offices with multi-tenant architecture.
