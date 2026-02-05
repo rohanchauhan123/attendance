@@ -56,7 +56,11 @@ function CreateLocationDialog() {
     },
   });
 
-  function onSubmit(data: InsertLocation) {
+  const watchRadius = form.watch("radius");
+  const watchLat = form.watch("lat");
+  const watchLng = form.watch("lng");
+
+  function onSubmit(data: any) {
     createMutation.mutate(data, {
       onSuccess: () => {
         setOpen(false);
@@ -160,6 +164,19 @@ function CreateLocationDialog() {
                   )}
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <FormLabel>Select on Map</FormLabel>
+              <MapPicker 
+                onLocationSelect={(lat, lng) => {
+                  form.setValue("lat", lat);
+                  form.setValue("lng", lng);
+                }}
+                initialLat={watchLat || undefined}
+                initialLng={watchLng || undefined}
+                radius={watchRadius}
+              />
             </div>
 
             <Button type="submit" className="w-full" disabled={createMutation.isPending}>

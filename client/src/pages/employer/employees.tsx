@@ -1,7 +1,18 @@
 import { LayoutShell } from "@/components/layout-shell";
-import { useEmployees, useCreateEmployee, useDeleteEmployee } from "@/hooks/use-employer";
+import { useEmployees, useCreateEmployee, useDeleteEmployee, useLocations } from "@/hooks/use-employer";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Users } from "lucide-react";
+import { Plus, Trash2, Users, MapPin } from "lucide-react";
+import { api } from "@shared/routes";
+import { queryClient } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -128,6 +139,60 @@ function CreateEmployeeDialog() {
   );
 }
 
+function AssignLocationDialog({ employee }: { employee: any }) {
+  const [open, setOpen] = useState(false);
+  const { data: locations } = useLocations();
+  const { toast } = useToast();
+
+  const assignMutation = useMutation({
+    mutationFn: async (locationId: string) => {
+      const res = await fetch(`/api/employer/employees/${employee.id}/location`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignedLocationId: locationId === "none" ? null : Number(locationId) }),
+      });
+      if (!res.ok) throw new Error("Failed to assign location");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.employer.employees.list.path] });
+      toast({ title: "Location assigned successfully" });
+      setOpen(false);
+    }
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" title="Assign Location">
+          <MapPin className="w-4 h-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Assign Location to {employee.name}</DialogTitle>
+        </DialogHeader>
+        <div className="py-4">
+          <Select 
+            defaultValue={employee.assignedLocationId?.toString() || "none"}
+            onValueChange={(val) => assignMutation.mutate(val)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select location" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Default (All Locations)</SelectItem>
+              {locations?.map((loc) => (
+                <SelectItem key={loc.id} value={loc.id.toString()}>{loc.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function EmployeesPage() {
   const { data: employees, isLoading } = useEmployees();
   const deleteMutation = useDeleteEmployee();
@@ -151,8 +216,8 @@ export default function EmployeesPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Username</TableHead>
-                <TableHead>Joined Date</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
+                <TableHead>Assigned Location</TableHead>
+                <TableHead className="w-[120px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -162,7 +227,7 @@ export default function EmployeesPage() {
                     <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-16" /></TableCell>
                   </TableRow>
                 ))
               ) : employees?.length === 0 ? (
@@ -176,34 +241,37 @@ export default function EmployeesPage() {
                   <TableRow key={emp.id}>
                     <TableCell className="font-medium">{emp.name}</TableCell>
                     <TableCell>{emp.username}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {emp.createdAt ? new Date(emp.createdAt).toLocaleDateString() : "-"}
+                    <TableCell className="text-sm text-muted-foreground">
+                      {emp.assignedLocationId ? "Specific Location" : "Default"}
                     </TableCell>
                     <TableCell>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the employee account.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
-                              onClick={() => deleteMutation.mutate(emp.id)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <div className="flex items-center gap-1">
+                        <AssignLocationDialog employee={emp} />
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the employee account.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => deleteMutation.mutate(emp.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
