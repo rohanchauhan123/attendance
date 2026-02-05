@@ -164,6 +164,22 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/employer/employees/:id/location", ensureRole("employer"), async (req, res) => {
+    const { assignedLocationId } = req.body;
+    const employeeId = Number(req.params.id);
+    const employee = await storage.getUser(employeeId);
+    
+    if (employee && employee.employerId === req.user!.id) {
+      const [updated] = await db.update(users)
+        .set({ assignedLocationId })
+        .where(eq(users.id, employeeId))
+        .returning();
+      res.json(updated);
+    } else {
+      res.sendStatus(403);
+    }
+  });
+
   app.get(api.employer.locations.list.path, ensureRole("employer"), async (req, res) => {
     const locs = await storage.getLocationsByEmployer(req.user!.id);
     res.json(locs);
@@ -219,7 +235,16 @@ export async function registerRoutes(
     if (!user.employerId) return res.status(400).json({ message: "No employer assigned" });
     
     // 2. Get Valid Locations
-    let locations = await storage.getLocationsByEmployer(user.employerId);
+    let locations = [];
+    if (user.assignedLocationId) {
+      const assigned = await storage.getLocation(user.assignedLocationId);
+      if (assigned) locations.push(assigned);
+    }
+    
+    if (locations.length === 0) {
+      locations = await storage.getLocationsByEmployer(user.employerId);
+    }
+    
     if (locations.length === 0) return res.status(400).json({ message: "No allowed locations configured by employer" });
 
     // 3. Check Distance

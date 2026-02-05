@@ -98,18 +98,27 @@ export class DatabaseStorage implements IStorage {
       .limit(30);
   }
 
-  async getAttendanceReport(employerId: number): Promise<(Attendance & { employeeName: string })[]> {
-    // Join with users to get names
+  async getAttendanceReport(employerId: number): Promise<(Attendance & { employeeName: string; assignedLocationName?: string })[]> {
+    // Join with users and locations to get names and assigned location names
     const results = await db.select({
       attendance: attendance,
-      employeeName: users.name
+      employeeName: users.name,
+      assignedLocationId: users.assignedLocationId
     })
     .from(attendance)
     .innerJoin(users, eq(attendance.employeeId, users.id))
     .where(eq(attendance.employerId, employerId))
     .orderBy(desc(attendance.date));
 
-    return results.map(r => ({ ...r.attendance, employeeName: r.employeeName }));
+    // Fetch all locations for the employer to map names
+    const locs = await this.getLocationsByEmployer(employerId);
+    const locMap = new Map(locs.map(l => [l.id, l.name]));
+
+    return results.map(r => ({ 
+      ...r.attendance, 
+      employeeName: r.employeeName,
+      assignedLocationName: r.assignedLocationId ? locMap.get(r.assignedLocationId) : undefined
+    }));
   }
 }
 
