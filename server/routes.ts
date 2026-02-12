@@ -6,10 +6,16 @@ import { z } from "zod";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import session from "express-session";
-import { insertUserSchema } from "@shared/schema";
+import { insertUserSchema, type User } from "@shared/schema";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import MemoryStore from "memorystore";
+
+declare global {
+  namespace Express {
+    interface User extends User { }
+  }
+}
 
 const scryptAsync = promisify(scrypt);
 const SessionStore = MemoryStore(session);
@@ -23,8 +29,8 @@ function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number,
   const Δλ = (lon2 - lon1) * Math.PI / 180;
 
   const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    Math.cos(φ1) * Math.cos(φ2) *
+    Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
   return R * c;
@@ -168,12 +174,9 @@ export async function registerRoutes(
     const { assignedLocationId } = req.body;
     const employeeId = Number(req.params.id);
     const employee = await storage.getUser(employeeId);
-    
+
     if (employee && employee.employerId === req.user!.id) {
-      const [updated] = await db.update(users)
-        .set({ assignedLocationId })
-        .where(eq(users.id, employeeId))
-        .returning();
+      const updated = await storage.updateUser(employeeId, { assignedLocationId });
       res.json(updated);
     } else {
       res.sendStatus(403);
@@ -187,12 +190,16 @@ export async function registerRoutes(
 
   app.post(api.employer.locations.create.path, ensureRole("employer"), async (req, res) => {
     try {
+      console.log("[DEBUG] Received Create Location Body:", req.body);
       const data = api.employer.locations.create.input.parse(req.body);
-      data.employerId = req.user!.id;
-      const loc = await storage.createLocation(data);
+      // Explicitly cast to target type to allow adding missing property
+      const locationData = { ...data, employerId: req.user!.id } as any;
+      const loc = await storage.createLocation(locationData);
       res.status(201).json(loc);
     } catch (err) {
-      res.status(400).json({ message: "Invalid data" });
+      console.log("Create Location Data:", req.body);
+      console.error("Create Location Error:", err);
+      res.status(400).json({ message: (err as any).message || "Invalid data", details: err });
     }
   });
 
@@ -205,7 +212,7 @@ export async function registerRoutes(
       res.sendStatus(403);
     }
   });
-  
+
   app.get(api.employer.reports.list.path, ensureRole("employer"), async (req, res) => {
     const reports = await storage.getAttendanceReport(req.user!.id);
     res.json(reports);
@@ -230,21 +237,21 @@ export async function registerRoutes(
     const { lat, lng } = req.body;
     const today = new Date().toISOString().split('T')[0];
     const user = req.user!;
-    
+
     // 1. Get Employer Settings
     if (!user.employerId) return res.status(400).json({ message: "No employer assigned" });
-    
+
     // 2. Get Valid Locations
     let locations = [];
     if (user.assignedLocationId) {
       const assigned = await storage.getLocation(user.assignedLocationId);
       if (assigned) locations.push(assigned);
     }
-    
+
     if (locations.length === 0) {
       locations = await storage.getLocationsByEmployer(user.employerId);
     }
-    
+
     if (locations.length === 0) return res.status(400).json({ message: "No allowed locations configured by employer" });
 
     // 3. Check Distance
@@ -261,8 +268,8 @@ export async function registerRoutes(
     }
 
     if (!validLocation) {
-      return res.status(400).json({ 
-        message: `You are too far from office. Distance: ${Math.round(minDistance)}m` 
+      return res.status(400).json({
+        message: `You are too far from office. Distance: ${Math.round(minDistance)}m`
       });
     }
 
@@ -294,20 +301,18 @@ export async function registerRoutes(
       return res.status(200).json(created);
     }
   });
-  
-  // Seed function
-  if (process.env.NODE_ENV !== "production") {
-    const admin = await storage.getUserByUsername("admin");
-    if (!admin) {
-        const password = await hashPassword("admin123");
-        await storage.createUser({
-            username: "admin",
-            password,
-            role: "super_admin",
-            name: "System Admin"
-        });
-        console.log("Seeded Super Admin: admin / admin123");
-    }
+
+  // Seed super admin on first run (any environment)
+  const admin = await storage.getUserByUsername("admin");
+  if (!admin) {
+    const password = await hashPassword("admin123");
+    await storage.createUser({
+      username: "admin",
+      password,
+      role: "super_admin",
+      name: "System Admin"
+    });
+    console.log("Seeded Super Admin: admin / admin123");
   }
 
   return httpServer;

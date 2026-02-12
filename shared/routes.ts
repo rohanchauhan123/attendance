@@ -41,7 +41,7 @@ export const api = {
       },
     },
   },
-  
+
   // Super Admin Routes
   admin: {
     employers: {
@@ -109,7 +109,7 @@ export const api = {
       create: {
         method: 'POST' as const,
         path: '/api/employer/locations',
-        input: insertLocationSchema,
+        input: insertLocationSchema.omit({ employerId: true }),
         responses: {
           201: z.custom<typeof locations.$inferSelect>(),
           400: errorSchemas.validation,
@@ -154,14 +154,14 @@ export const api = {
       },
     },
     status: {
-       method: 'GET' as const,
-       path: '/api/attendance/status',
-       responses: {
-         200: z.object({
-           punchedIn: z.boolean(),
-           lastPunch: z.custom<typeof attendance.$inferSelect>().optional()
-         })
-       }
+      method: 'GET' as const,
+      path: '/api/attendance/status',
+      responses: {
+        200: z.object({
+          punchedIn: z.boolean(),
+          lastPunch: z.custom<typeof attendance.$inferSelect>().optional()
+        })
+      }
     }
   }
 };

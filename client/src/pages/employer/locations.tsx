@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Card,
@@ -35,7 +36,7 @@ import { MapPicker } from "@/components/map-picker"; // We need to implement thi
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Extend schema to coerce radius to number
-const formSchema = insertLocationSchema.extend({
+const formSchema = insertLocationSchema.omit({ employerId: true }).extend({
   radius: z.coerce.number().min(10, "Radius must be at least 10 meters"),
   lat: z.coerce.number(),
   lng: z.coerce.number(),
@@ -44,8 +45,8 @@ const formSchema = insertLocationSchema.extend({
 function CreateLocationDialog() {
   const [open, setOpen] = useState(false);
   const createMutation = useCreateLocation();
-  
-  const form = useForm<InsertLocation>({
+
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
@@ -60,13 +61,22 @@ function CreateLocationDialog() {
   const watchLat = form.watch("lat");
   const watchLng = form.watch("lng");
 
-  function onSubmit(data: any) {
-    createMutation.mutate(data, {
+  function onSubmit(data: z.infer<typeof formSchema>) {
+    console.log("Form submitted with data:", data);
+    createMutation.mutate(data as InsertLocation, {
       onSuccess: () => {
+        console.log("Mutation success");
         setOpen(false);
         form.reset();
+      },
+      onError: (error) => {
+        console.error("Mutation error:", error);
       }
     });
+  }
+
+  function onInvalid(errors: any) {
+    console.error("Form validation errors:", errors);
   }
 
   const getCurrentLocation = () => {
@@ -88,9 +98,12 @@ function CreateLocationDialog() {
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add Office Location</DialogTitle>
+          <DialogDescription>
+            Create a new geofenced location for employee attendance. Employees within the radius will be able to mark attendance.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -135,10 +148,10 @@ function CreateLocationDialog() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                 <FormLabel>Coordinates</FormLabel>
-                 <Button type="button" variant="outline" size="xs" onClick={getCurrentLocation} className="h-8">
-                   <Locate className="w-3 h-3 mr-1" /> Use Current
-                 </Button>
+                <FormLabel>Coordinates</FormLabel>
+                <Button type="button" variant="outline" size="xs" onClick={getCurrentLocation} className="h-8">
+                  <Locate className="w-3 h-3 mr-1" /> Use Current
+                </Button>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -168,7 +181,7 @@ function CreateLocationDialog() {
 
             <div className="space-y-2">
               <FormLabel>Select on Map</FormLabel>
-              <MapPicker 
+              <MapPicker
                 onLocationSelect={(lat, lng) => {
                   form.setValue("lat", lat);
                   form.setValue("lng", lng);
@@ -215,11 +228,11 @@ export default function LocationsPage() {
               </Card>
             ))
           ) : locations?.length === 0 ? (
-             <div className="col-span-full text-center py-12 bg-card rounded-xl border border-dashed">
-               <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-               <h3 className="text-lg font-medium">No locations yet</h3>
-               <p className="text-muted-foreground">Add your first office location to start tracking attendance.</p>
-             </div>
+            <div className="col-span-full text-center py-12 bg-card rounded-xl border border-dashed">
+              <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium">No locations yet</h3>
+              <p className="text-muted-foreground">Add your first office location to start tracking attendance.</p>
+            </div>
           ) : (
             locations?.map((loc) => (
               <Card key={loc.id} className="hover:shadow-lg transition-all duration-300 border-border/60">
@@ -232,9 +245,9 @@ export default function LocationsPage() {
                       </CardTitle>
                       <CardDescription className="mt-1">{loc.address || "No address provided"}</CardDescription>
                     </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="text-muted-foreground hover:text-destructive -mr-2 -mt-2"
                       onClick={() => deleteMutation.mutate(loc.id)}
                     >

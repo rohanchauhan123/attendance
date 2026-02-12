@@ -54,9 +54,9 @@ export function useDeleteEmployee() {
   return useMutation({
     mutationFn: async (id: number) => {
       const url = buildUrl(api.employer.employees.delete.path, { id });
-      const res = await fetch(url, { 
+      const res = await fetch(url, {
         method: api.employer.employees.delete.method,
-        credentials: "include" 
+        credentials: "include"
       });
       if (!res.ok) throw new Error("Failed to delete employee");
     },
@@ -93,6 +93,10 @@ export function useCreateLocation() {
         credentials: "include",
       });
       if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = "/auth";
+          throw new Error("Session expired. Please login again.");
+        }
         if (res.status === 400) {
           const error = api.employer.locations.create.responses[400].parse(await res.json());
           throw new Error(error.message);
@@ -118,9 +122,9 @@ export function useDeleteLocation() {
   return useMutation({
     mutationFn: async (id: number) => {
       const url = buildUrl(api.employer.locations.delete.path, { id });
-      const res = await fetch(url, { 
+      const res = await fetch(url, {
         method: api.employer.locations.delete.method,
-        credentials: "include" 
+        credentials: "include"
       });
       if (!res.ok) throw new Error("Failed to delete location");
     },

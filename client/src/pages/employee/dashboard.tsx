@@ -66,19 +66,19 @@ function PunchCard() {
 
   return (
     <Card className="border-2 shadow-xl overflow-hidden relative">
-       {/* Background decorative elements */}
-       <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-       
+      {/* Background decorative elements */}
+      <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+
       <CardContent className="pt-6 relative z-10">
         <ClockDisplay />
-        
+
         <div className="flex flex-col items-center gap-6 pb-8">
           <Button
             size="lg"
             className={`
               w-48 h-48 rounded-full text-2xl font-bold shadow-2xl transition-all duration-300 transform hover:scale-105
-              ${isPunchedIn 
-                ? "bg-destructive hover:bg-destructive/90 shadow-destructive/25 ring-8 ring-destructive/10" 
+              ${isPunchedIn
+                ? "bg-destructive hover:bg-destructive/90 shadow-destructive/25 ring-8 ring-destructive/10"
                 : "bg-primary hover:bg-primary/90 shadow-primary/25 ring-8 ring-primary/10"
               }
             `}
@@ -102,18 +102,18 @@ function PunchCard() {
 
           <div className="space-y-2 text-center">
             {locationError ? (
-               <div className="flex items-center text-destructive gap-2 text-sm bg-destructive/10 px-4 py-2 rounded-full">
-                 <XCircle className="w-4 h-4" /> {locationError}
-               </div>
+              <div className="flex items-center text-destructive gap-2 text-sm bg-destructive/10 px-4 py-2 rounded-full">
+                <XCircle className="w-4 h-4" /> {locationError}
+              </div>
             ) : coords ? (
-               <div className="flex items-center text-muted-foreground gap-2 text-sm bg-muted/50 px-4 py-2 rounded-full">
-                 <MapPin className="w-4 h-4 text-primary" /> 
-                 GPS Signal Acquired
-               </div>
+              <div className="flex items-center text-muted-foreground gap-2 text-sm bg-muted/50 px-4 py-2 rounded-full">
+                <MapPin className="w-4 h-4 text-primary" />
+                GPS Signal Acquired
+              </div>
             ) : (
-               <div className="flex items-center text-muted-foreground gap-2 text-sm animate-pulse">
-                 <MapPin className="w-4 h-4" /> Acquiring Location...
-               </div>
+              <div className="flex items-center text-muted-foreground gap-2 text-sm animate-pulse">
+                <MapPin className="w-4 h-4" /> Acquiring Location...
+              </div>
             )}
           </div>
         </div>

@@ -57,7 +57,7 @@ import {
 function CreateEmployeeDialog() {
   const [open, setOpen] = useState(false);
   const createMutation = useCreateEmployee();
-  
+
   const form = useForm<InsertUser>({
     resolver: zodResolver(insertUserSchema),
     defaultValues: {
@@ -164,8 +164,8 @@ function AssignLocationDialog({ employee }: { employee: any }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" title="Assign Location">
-          <MapPin className="w-4 h-4" />
+        <Button variant="outline" size="sm" className="gap-2 text-xs h-8">
+          <MapPin className="w-3 h-3" /> Assign Location
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
@@ -173,7 +173,7 @@ function AssignLocationDialog({ employee }: { employee: any }) {
           <DialogTitle>Assign Location to {employee.name}</DialogTitle>
         </DialogHeader>
         <div className="py-4">
-          <Select 
+          <Select
             defaultValue={employee.assignedLocationId?.toString() || "none"}
             onValueChange={(val) => assignMutation.mutate(val)}
           >
@@ -199,86 +199,86 @@ export default function EmployeesPage() {
 
   return (
     <LayoutShell title="Employee Management">
-       <div className="bg-card rounded-xl border shadow-sm">
-          <div className="p-6 flex items-center justify-between border-b">
-            <div className="space-y-1">
-              <h3 className="font-semibold text-lg flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" />
-                Staff Directory
-              </h3>
-              <p className="text-sm text-muted-foreground">Manage your team members and their access.</p>
-            </div>
-            <CreateEmployeeDialog />
+      <div className="bg-card rounded-xl border shadow-sm">
+        <div className="p-6 flex items-center justify-between border-b">
+          <div className="space-y-1">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Staff Directory
+            </h3>
+            <p className="text-sm text-muted-foreground">Manage your team members and their access.</p>
           </div>
+          <CreateEmployeeDialog />
+        </div>
 
-          <Table>
-            <TableHeader>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Username</TableHead>
+              <TableHead>Assigned Location</TableHead>
+              <TableHead className="w-[120px]">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-16" /></TableCell>
+                </TableRow>
+              ))
+            ) : employees?.length === 0 ? (
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Username</TableHead>
-                <TableHead>Assigned Location</TableHead>
-                <TableHead className="w-[120px]">Actions</TableHead>
+                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                  No employees added yet.
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-16" /></TableCell>
-                  </TableRow>
-                ))
-              ) : employees?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                    No employees added yet.
+            ) : (
+              employees?.map((emp) => (
+                <TableRow key={emp.id}>
+                  <TableCell className="font-medium">{emp.name}</TableCell>
+                  <TableCell>{emp.username}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {emp.assignedLocationId ? "Specific Location" : "Default"}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      <AssignLocationDialog employee={emp} />
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the employee account.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => deleteMutation.mutate(emp.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </TableCell>
                 </TableRow>
-              ) : (
-                employees?.map((emp) => (
-                  <TableRow key={emp.id}>
-                    <TableCell className="font-medium">{emp.name}</TableCell>
-                    <TableCell>{emp.username}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {emp.assignedLocationId ? "Specific Location" : "Default"}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        <AssignLocationDialog employee={emp} />
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the employee account.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => deleteMutation.mutate(emp.id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-       </div>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </LayoutShell>
   );
 }
